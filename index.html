@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard sản xuất nhà máy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: báo cáo điều hành sản xuất cho giám đốc nhà máy — số trước, lời sau
+   IDEA: sổ giao ca của xưởng: phiếu sản xuất, phiếu dừng máy, phiếu kiểm tra lô — gom thành bảng điều hành
+   PICTURE: tỷ lệ thu hồi mỗi ngày so với định mức, trên nền sản lượng thành phẩm
+   COLOUR and TYPE: nâu đất làm nền đầu trang, xanh lá non hỗ trợ, đỏ cho cảnh báo; Be Vietnam Pro
+   LAYOUT: ngành hàng, chế độ xem, kết luận, 4 chỉ số, biểu đồ; dưới là dây chuyền, dừng máy, chất lượng hoặc biểu mẫu */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15100c);--ink:light-dark(#1f1611,#f2ebe5);--mut:light-dark(#6e6058,#b2a49a);--line:light-dark(#e8e1db,#33271f);--panel:light-dark(#f5f1ee,#1f1712);--roast:#2a1a12;--bean:#9bb377;--cherry:light-dark(#b81d24,#ff6b70);--ok:light-dark(#4f7a2c,#9bb377)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--roast);color:#f4ede6}
+.kicker{font-size:14px;margin:0;color:#c9b8aa}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.1;font-weight:700;margin:6px 0 14px;text-wrap:balance;max-width:32ch}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h3{font-size:18px;line-height:1.3;margin:0 0 10px}
+.nganh{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.nganh button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#f4ede6;cursor:pointer}
+.nganh button[aria-pressed=true]{background:var(--bean);border-color:var(--bean);color:var(--roast);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+.seg{display:flex;border:1px solid rgba(255,255,255,.28);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;background:transparent;color:#f4ede6;border:0;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#f4ede6;color:var(--roast);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--bean);outline-offset:2px}
+.hero select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;padding:0 12px;background:transparent;color:#f4ede6;border:1px solid rgba(255,255,255,.28)}
+select option{color:#1f1611;background:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.2);border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:24px}
+.kpi{padding:14px 16px 14px 0}
+.kpi+.kpi{padding-left:16px;border-left:1px solid rgba(255,255,255,.2)}
+.kpi span{font-size:14px;color:#c9b8aa}
+.kpi b{display:block;font-size:clamp(24px,2.6vw,32px);line-height:1.15;white-space:nowrap}
+.kpi b small{font-size:15px;font-weight:500}
+.kpi .d{font-size:13px;display:block;margin-top:4px;color:#c9b8aa}
+.kpi .d.up{color:#ff9398}.kpi .d.ok{color:var(--bean)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#c9b8aa;margin-bottom:8px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.fig{position:relative;min-height:340px;touch-action:pan-y}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:#f4ede6;color:var(--roast);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;white-space:nowrap;z-index:2}
+.src{font-size:13px;margin:12px 0 0;color:#c9b8aa}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,4vw,56px);align-items:start}
+.note{font-size:14px;color:var(--mut);margin:0 0 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:8px 10px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{white-space:normal}
+td small{display:block;font-size:13px;color:var(--mut)}
+.bad{color:var(--cherry);font-weight:600}
+.good{color:var(--ok);font-weight:600}
+.rows{display:grid;gap:14px}
+.row .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:15px}
+.bar{height:10px;background:var(--panel);border-radius:5px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bean);border-radius:5px}
+.bar i.hot{background:var(--cherry)}
+.panel{background:var(--panel)}
+.gap{margin-top:36px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:16px;min-height:44px;padding:0 4px;margin-right:18px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+form{max-width:720px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.fgrid .wide{grid-column:1/-1}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+label small{font-weight:400;color:var(--mut)}
+input,form select,textarea{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:72px}
+.live{font-size:15px;margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--panel)}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;margin:14px 10px 0 0}
+.btn.alt{background:transparent;color:var(--ink)}
+.del{font:inherit;font-size:14px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.msg{font-size:14px;margin:10px 0 0;color:var(--mut)}
+.msg.warn{color:var(--cherry);font-weight:600}
+.empty{color:var(--mut);padding:14px 0}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){padding-left:0;border-left:0}.kpi:nth-child(-n+2){border-bottom:1px solid rgba(255,255,255,.14)}.fig{min-height:280px}.fgrid{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .45s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero" id="tong-quan"><div class="wrap">
+  <div class="nganh" id="f-nganh" role="group" aria-label="Ngành hàng"></div>
+  <p class="kicker" id="kicker"></p>
+  <h1 id="title">Đang tải số liệu…</h1>
+  <div class="ctl" role="group" aria-label="Bộ lọc">
+    <div class="seg" id="f-view" role="group" aria-label="Chế độ xem"><button type="button" data-v="dash">Dashboard</button><button type="button" data-v="form">Biểu mẫu nhập liệu</button></div>
+    <div class="seg" id="f-ngay" role="group" aria-label="Khoảng thời gian"><button type="button" data-v="7">7 ngày</button><button type="button" data-v="14">14 ngày</button><button type="button" data-v="30">30 ngày</button></div>
+    <select id="f-dc" aria-label="Dây chuyền"></select>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="legend">
+    <span><i style="background:#f4ede6"></i>Tỷ lệ thu hồi mỗi ngày</span>
+    <span><i style="background:repeating-linear-gradient(90deg,#9bb377 0 6px,transparent 6px 10px)"></i>Định mức thu hồi</span>
+    <span><i style="background:rgba(155,179,119,.55);height:10px"></i>Sản lượng thành phẩm</span>
+    <span><i style="background:#ff8a8f;width:8px;height:8px;border-radius:50%"></i>Ngày thu hồi thấp hơn định mức</span>
+  </div>
+  <div class="fig" id="chart"><svg id="svg" role="img" aria-label="Biểu đồ tỷ lệ thu hồi và sản lượng thành phẩm theo ngày"></svg><div class="tip" id="tip"></div></div>
+  <p class="src" id="src"></p>
+</div></section>
+
+<div id="v-dash">
+<section class="band" id="day-chuyen"><div class="wrap grid2">
+  <div>
+    <h2>Hiệu quả theo dây chuyền</h2>
+    <p class="note" id="dc-note"></p>
+    <div id="dc"></div>
+  </div>
+  <div>
+    <h2 id="dm-title">Dừng máy theo nguyên nhân</h2>
+    <p class="note">Sắp xếp theo tổng thời gian dừng; xử lý từ trên xuống là giảm được nhiều giờ dừng nhất.</p>
+    <div class="rows" id="pareto"></div>
+  </div>
+</div></section>
+
+<section class="band panel" id="dung-may"><div class="wrap">
+  <h2>Các lần dừng máy lâu nhất trong kỳ</h2>
+  <p class="note">Mỗi lần dừng từ 60 phút trở lên nên có biên bản nguyên nhân và hướng khắc phục.</p>
+  <div id="dm-list"></div>
+</div></section>
+
+<section class="band" id="chat-luong"><div class="wrap">
+  <h2 id="qc-title">Chất lượng thành phẩm</h2>
+  <p class="note">Một lô đạt khi mọi chỉ tiêu đều trong chuẩn. Chuẩn trong bản demo là giả định; mỗi nhà máy cài theo hợp đồng và tiêu chuẩn của mình.</p>
+  <div class="grid2">
+    <div><h3>Chỉ tiêu bình quân trong kỳ</h3><div id="qc-sum"></div></div>
+    <div><h3>Lô không đạt</h3><div id="qc-fail"></div></div>
+  </div>
+</div></section>
+</div>
+
+<div id="v-form" hidden>
+<section class="band" id="bieu-mau"><div class="wrap">
+  <h2>Biểu mẫu nhập liệu tại xưởng</h2>
+  <p class="note">Tổ trưởng ca nhập trên điện thoại hoặc máy tính ngay khi hết ca. Lưu xong, số liệu lên dashboard ngay. Trong bản demo, phiếu chỉ lưu trên trình duyệt này.</p>
+  <div class="tabs" role="tablist" id="ftabs">
+    <button type="button" role="tab" data-t="sx" aria-selected="true">Báo cáo sản xuất ca</button>
+    <button type="button" role="tab" data-t="dm" aria-selected="false">Phiếu dừng máy</button>
+    <button type="button" role="tab" data-t="qc" aria-selected="false">Kiểm tra chất lượng lô</button>
+  </div>
+
+  <form id="form-sx" novalidate>
+    <div class="fgrid">
+      <div><label for="sx-ngay">Ngày</label><input type="date" id="sx-ngay" required></div>
+      <div><label for="sx-ca">Ca</label><select id="sx-ca"><option value="1">Ca 1 (6h–14h)</option><option value="2">Ca 2 (14h–22h)</option><option value="3">Ca 3 (22h–6h)</option></select></div>
+      <div class="wide"><label for="sx-dc">Dây chuyền</label><select id="sx-dc" class="dc-sel"></select></div>
+      <div><label for="sx-nl" id="lb-nl">Nguyên liệu đưa vào <small>(tấn)</small></label><input type="number" id="sx-nl" min="0" step="0.01" inputmode="decimal" required></div>
+      <div><label for="sx-tp" id="lb-tp">Thành phẩm <small>(tấn)</small></label><input type="number" id="sx-tp" min="0" step="0.01" inputmode="decimal" required></div>
+      <div><label for="sx-dien">Điện tiêu thụ <small>(kWh)</small></label><input type="number" id="sx-dien" min="0" step="1" inputmode="numeric" required></div>
+      <div id="w-nuoc"><label for="sx-nuoc">Nước sử dụng <small>(m³)</small></label><input type="number" id="sx-nuoc" min="0" step="0.1" inputmode="decimal"></div>
+      <div><label for="sx-cong">Số công nhân trong ca</label><input type="number" id="sx-cong" min="0" step="1" inputmode="numeric"></div>
+      <div class="wide"><label for="sx-gc">Ghi chú</label><textarea id="sx-gc"></textarea></div>
+    </div>
+    <p class="live" id="sx-live">Nhập nguyên liệu và thành phẩm để xem tỷ lệ thu hồi.</p>
+    <button type="submit" class="btn" id="sx-btn">Lưu báo cáo ca</button>
+    <p class="msg" id="sx-msg" role="status"></p>
+  </form>
+
+  <form id="form-dm" novalidate hidden>
+    <div class="fgrid">
+      <div><label for="dm-ngay">Ngày</label><input type="date" id="dm-ngay" required></div>
+      <div><label for="dm-ca">Ca</label><select id="dm-ca"><option value="1">Ca 1</option><option value="2">Ca 2</option><option value="3">Ca 3</option></select></div>
+      <div class="wide"><label for="dm-dc">Dây chuyền</label><select id="dm-dc" class="dc-sel"></select></div>
+      <div><label for="dm-phut">Thời gian dừng <small>(phút)</small></label><input type="number" id="dm-phut" min="1" max="480" step="1" inputmode="numeric" required></div>
+      <div><label for="dm-nn">Nguyên nhân</label><select id="dm-nn"></select></div>
+      <div class="wide"><label for="dm-mt">Mô tả, hướng khắc phục</label><textarea id="dm-mt"></textarea></div>
+    </div>
+    <button type="submit" class="btn">Lưu phiếu dừng máy</button>
+    <p class="msg" id="dm-msg" role="status"></p>
+  </form>
+
+  <form id="form-qc" novalidate hidden>
+    <div class="fgrid">
+      <div><label for="qc-ngay">Ngày</label><input type="date" id="qc-ngay" required></div>
+      <div><label for="qc-lo">Mã lô</label><input type="text" id="qc-lo" required autocomplete="off"></div>
+      <div class="wide"><label for="qc-dc">Dây chuyền</label><select id="qc-dc" class="dc-sel"></select></div>
+    </div>
+    <div class="fgrid" id="qc-fields" style="margin-top:14px"></div>
+    <p class="live" id="qc-live">Nhập đủ chỉ tiêu để xem kết quả.</p>
+    <button type="submit" class="btn">Lưu kết quả lô</button>
+    <p class="msg" id="qc-msg" role="status"></p>
+  </form>
+
+  <h3 class="gap">Phiếu đã nhập trên trình duyệt này</h3>
+  <div id="mine"></div>
+</div></section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const fmt=(n,d=0)=>Number(n).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(n,d=1)=>{const r=+n.toFixed(d);return(r>0?'+':r<0?'−':'')+fmt(Math.abs(r),d)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dm=s=>s.slice(8)+'/'+s.slice(5,7);
+const NN=[['Hỏng cơ khí',.3],['Hỏng điện',.18],['Thiếu nguyên liệu',.2],['Vệ sinh, đổi sản phẩm',.14],['Mất điện lưới',.1],['Chờ kết quả kiểm tra',.08]];
+const PLAN=480;
+
+/* Cấu hình ngành — định mức và chuẩn là giả định để làm demo */
+const CF={
+  'ca-phe':{ten:'Cà phê',sp:'cà phê nhân xuất khẩu',nl:'nhân xô',vung:'Đắk Lắk',seed:11,dcs:['Dây chuyền sàng 1','Dây chuyền sàng 2','Dây chuyền đánh bóng'],cap:[38,34,22],thu:[.93,.965],dmThu:.95,dien:[28,42],dmDien:34,nuoc:null,
+    qc:[{k:'am',lb:'Độ ẩm %',lo:11.6,hi:12.9,dec:1,max:12.5},{k:'dv',lb:'Đen vỡ %',lo:.8,hi:2.4,dec:1,max:2},{k:'s16',lb:'Trên sàng 16 %',lo:87,hi:96,dec:0,min:90}]},
+  'hat-dieu':{ten:'Hạt điều',sp:'nhân điều',nl:'điều thô',vung:'Bình Phước',seed:22,dcs:['Dây chuyền 1','Dây chuyền 2','Dây chuyền 3'],cap:[16,14,12],thu:[.24,.28],dmThu:.26,dien:[180,270],dmDien:220,nuoc:null,
+    qc:[{k:'am',lb:'Độ ẩm %',lo:3.8,hi:5.6,dec:1,max:5},{k:'vo',lb:'Nhân vỡ %',lo:6,hi:12.5,dec:1,max:10},{k:'sau',lb:'Nhân sâu, đốm %',lo:.4,hi:2.4,dec:1,max:2}]},
+  'tieu':{ten:'Hồ tiêu',sp:'tiêu xuất khẩu',nl:'tiêu thô',vung:'Gia Lai',seed:33,dcs:['Dây chuyền làm sạch 1','Dây chuyền làm sạch 2','Dây chuyền tiệt trùng'],cap:[13,12,8],thu:[.93,.97],dmThu:.95,dien:[45,72],dmDien:55,nuoc:[.4,.95],dmNuoc:.6,
+    qc:[{k:'am',lb:'Độ ẩm %',lo:11.4,hi:13.1,dec:1,max:12.5},{k:'dt',lb:'Dung trọng (g/l)',lo:535,hi:590,dec:0,min:550},{k:'tap',lb:'Tạp chất %',lo:.1,hi:.7,dec:1,max:.5}]},
+  'gao':{ten:'Lúa gạo',sp:'gạo trắng',nl:'lúa',vung:'An Giang',seed:44,dcs:['Dây chuyền xay xát 1','Dây chuyền xay xát 2','Dây chuyền lau bóng'],cap:[62,56,40],thu:[.6,.67],dmThu:.64,dien:[55,82],dmDien:65,nuoc:null,
+    qc:[{k:'am',lb:'Độ ẩm %',lo:13,hi:14.6,dec:1,max:14},{k:'tam',lb:'Tấm %',lo:3,hi:6.5,dec:1,max:5},{k:'vang',lb:'Hạt vàng, hỏng %',lo:.1,hi:.8,dec:1,max:.5}]},
+  'san':{ten:'Sắn',sp:'tinh bột sắn',nl:'sắn củ tươi',vung:'Tây Ninh',seed:55,dcs:['Dây chuyền 1','Dây chuyền 2'],cap:[160,140],thu:[.235,.27],dmThu:.25,dien:[170,235],dmDien:200,nuoc:[14,24],dmNuoc:18,
+    qc:[{k:'am',lb:'Độ ẩm %',lo:12,hi:13.5,dec:1,max:13},{k:'trang',lb:'Độ trắng %',lo:90.5,hi:94.5,dec:1,min:92},{k:'tb',lb:'Hàm lượng tinh bột %',lo:84,hi:88,dec:1,min:85}]}
+};
+const KEYS=Object.keys(CF);
+const pass=(q,v)=>(q.max==null||v<=q.max)&&(q.min==null||v>=q.min);
+const chuan=q=>q.max!=null?'≤ '+fmt(q.max,q.dec):'≥ '+fmt(q.min,q.dec);
+
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function sample(cf){
+  const r=rng(cf.seed),sx=[],dms=[],qcs=[];let lo=0;
+  const nn=()=>{let x=r();for(const [n,w] of NN){if((x-=w)<0)return n}return NN[0][0]};
+  const bias=cf.dcs.map(()=>({thu:(r()-.5)*.6,dien:(r()-.3)*.5,dm:.5+r()}));
+  for(let k=59;k>=0;k--){
+    const ngay=addD('2026-12-01',-k);
+    cf.dcs.forEach((dc,i)=>{
+      const b=bias[i];
+      for(let ca=1;ca<=3;ca++){
+        let phut=0;
+        if(r()<.22*b.dm){phut=Math.round((10+r()*r()*200)/5)*5;dms.push({ngay,ca,dc,phut,nn:nn(),mt:''})}
+        const av=(PLAN-phut)/PLAN,nl=+(cf.cap[i]*av*(.88+r()*.2)).toFixed(2);
+        const thu=cf.thu[0]+(cf.thu[1]-cf.thu[0])*Math.min(1,Math.max(0,.5+b.thu*.6+(r()-.5)*.7));
+        const tp=+(nl*thu).toFixed(2);
+        const dien=Math.round(tp*(cf.dien[0]+(cf.dien[1]-cf.dien[0])*Math.min(1,Math.max(0,.4+b.dien+(r()-.5)*.6)))*(1+(1-av)*.3));
+        const nuoc=cf.nuoc?+(tp*(cf.nuoc[0]+(cf.nuoc[1]-cf.nuoc[0])*r())).toFixed(1):null;
+        sx.push({ngay,ca,dc,nl,tp,dien,nuoc,cong:Math.round(8+r()*6)});
+      }
+      for(let j=0;j<2;j++){const v={};for(const q of cf.qc){const out=r()<.05;let a,b;if(q.max!=null){a=out?q.max+.0001:q.lo;b=out?q.hi:q.max}else{a=out?q.lo:q.min;b=out?q.min-.0001:q.hi}v[q.k]=+(a+(b-a)*r()).toFixed(q.dec)}qcs.push({ngay,dc,lo:'L'+ngay.slice(2,4)+ngay.slice(5,7)+ngay.slice(8)+'-'+(++lo%100).toString().padStart(2,'0'),v})}
+    });
+  }
+  return{sx,dm:dms,qc:qcs};
+}
+
+const S={c:'ca-phe',days:30,dc:'',view:'dash'};
+let BASE={sx:[],dm:[],qc:[]},MINE={sx:[],dm:[],qc:[]},END='',SER=[],GEO=null;
+const CUR=()=>CF[S.c];
+const store=()=>{try{return window.localStorage}catch(e){return null}};
+function loadMine(){try{const t=store()&&store().getItem('sx-demo-'+S.c);const m=t?JSON.parse(t):null;MINE=m&&m.sx?m:{sx:[],dm:[],qc:[]}}catch(e){MINE={sx:[],dm:[],qc:[]}}}
+function saveMine(){try{store()&&store().setItem('sx-demo-'+S.c,JSON.stringify(MINE))}catch(e){}}
+const ALL=t=>BASE[t].concat(MINE[t]);
+
+function setNganh(k,user){
+  if(!CF[k])return;S.c=k;S.dc='';
+  const cf=CF[k];
+  for(const b of document.querySelectorAll('#f-nganh button'))b.setAttribute('aria-pressed',b.dataset.v===k);
+  BASE=sample(cf);loadMine();
+  $('#f-dc').innerHTML='<option value="">Tất cả dây chuyền</option>'+cf.dcs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  for(const s of document.querySelectorAll('.dc-sel'))s.innerHTML=cf.dcs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  $('#dm-nn').innerHTML=NN.map(([n])=>`<option>${esc(n)}</option>`).join('');
+  $('#lb-nl').innerHTML=`Nguyên liệu đưa vào: ${esc(cf.nl)} <small>(tấn)</small>`;
+  $('#lb-tp').innerHTML=`Thành phẩm: ${esc(cf.sp)} <small>(tấn)</small>`;
+  $('#w-nuoc').hidden=!cf.nuoc;
+  $('#qc-fields').innerHTML=cf.qc.map(q=>`<div><label for="qc-${q.k}">${esc(q.lb)} <small>(chuẩn ${chuan(q)})</small></label><input type="number" id="qc-${q.k}" data-k="${q.k}" step="${q.dec?Math.pow(10,-q.dec):1}" inputmode="decimal" required></div>`).join('');
+  $('#kicker').textContent=`${cf.ten} · Nhà máy mẫu sản xuất ${cf.sp} · ${cf.vung}`;
+  document.title='Dashboard sản xuất '+cf.sp;
+  if(user)try{if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k)}catch(e){}
+  for(const id of ['sx','dm','qc'])$('#'+id+'-msg').textContent='';
+  resetForms();render();
+}
+
+function agg(rs){let nl=0,tp=0,dien=0,nuoc=0;for(const x of rs){nl+=x.nl;tp+=x.tp;dien+=x.dien;nuoc+=x.nuoc||0}return{n:rs.length,nl,tp,thu:nl?tp/nl:0,kwh:tp?dien/tp:0,m3:tp?nuoc/tp:0}}
+const group=(rs,k)=>{const m=new Map();for(const x of rs){if(!m.has(x[k]))m.set(x[k],[]);m.get(x[k]).push(x)}return m};
+
+function render(){
+  const cf=CUR();
+  for(const [id,v] of [['#f-ngay',String(S.days)],['#f-view',S.view]])for(const b of document.querySelectorAll(id+' button'))b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('#v-dash').hidden=S.view!=='dash';$('#v-form').hidden=S.view!=='form';
+  $('#f-dc').value=S.dc;
+  END=[...ALL('sx'),...ALL('dm'),...ALL('qc')].reduce((m,x)=>x.ngay>m?x.ngay:m,'');
+  const start=addD(END,-(S.days-1)),pS=addD(start,-S.days),pE=addD(start,-1);
+  const inP=x=>x.ngay>=start&&x.ngay<=END,inD=x=>!S.dc||x.dc===S.dc;
+  const sx=ALL('sx').filter(x=>inP(x)&&inD(x)),prev=ALL('sx').filter(x=>x.ngay>=pS&&x.ngay<=pE&&inD(x));
+  const dms=ALL('dm').filter(x=>inP(x)&&inD(x)),qcs=ALL('qc').filter(x=>inP(x)&&inD(x));
+  const a=agg(sx),b=agg(prev),nDc=S.dc?1:cf.dcs.length,planH=S.days*3*nDc*PLAN/60,dH=dms.reduce((s,x)=>s+x.phut,0)/60;
+  const dThu=(a.thu-cf.dmThu)*100;
+  $('#title').textContent=!a.n?'Chưa có báo cáo sản xuất nào trong kỳ này':`${S.days} ngày qua: ${fmt(a.tp,0)} tấn ${cf.sp}, thu hồi ${fmt(a.thu*100,1)}% (${sg(dThu,1)} điểm so với định mức), dừng máy ${fmt(dH,0)} giờ`;
+  $('#kpis').innerHTML=[
+    `<div class="kpi"><span>Sản lượng thành phẩm</span><b>${fmt(a.tp,0)} <small>tấn</small></b><span class="d">${b.n?sg((a.tp/b.tp-1)*100)+'% so với '+S.days+' ngày trước':'Chưa có kỳ trước để so'}</span></div>`,
+    `<div class="kpi"><span>Tỷ lệ thu hồi</span><b>${fmt(a.thu*100,1)} <small>%</small></b><span class="d ${dThu<0?'up':'ok'}">Định mức ${fmt(cf.dmThu*100,1)}% · ${sg(dThu,1)} điểm</span></div>`,
+    `<div class="kpi"><span>Điện tiêu hao</span><b>${fmt(a.kwh,0)} <small>kWh/tấn</small></b><span class="d ${a.kwh>cf.dmDien?'up':'ok'}">Định mức ${fmt(cf.dmDien)}`+(cf.nuoc?` · nước ${fmt(a.m3,1)} m³/tấn`:'')+`</span></div>`,
+    `<div class="kpi"><span>Dừng máy</span><b>${fmt(dH,0)} <small>giờ</small></b><span class="d ${dH/planH>.05?'up':'ok'}">Khả dụng ${fmt(planH?(1-dH/planH)*100:0,1)}% · ${fmt(dms.length)} lần</span></div>`].join('');
+  $('#src').textContent=`Dữ liệu mẫu, không phải số liệu của doanh nghiệp thật; định mức và chuẩn chất lượng là giả định.`+(MINE.sx.length+MINE.dm.length+MINE.qc.length?` Đã gộp ${MINE.sx.length+MINE.dm.length+MINE.qc.length} phiếu anh/chị tự nhập.`:'');
+
+  const byD=group(sx,'ngay'),dByD=group(dms,'ngay');SER=[];
+  for(let i=S.days-1;i>=0;i--){const d=addD(END,-i),g=agg(byD.get(d)||[]);SER.push({ngay:d,...g,dm:(dByD.get(d)||[]).reduce((s,x)=>s+x.phut,0)})}
+  draw();
+
+  $('#dc-note').textContent=`Thu hồi = thành phẩm / nguyên liệu. Tô đỏ khi thu hồi thấp hơn định mức quá 1 điểm, điện vượt định mức quá 10%, hoặc khả dụng dưới 92%.`;
+  const ds=cf.dcs.filter(d=>!S.dc||d===S.dc).map(d=>{const g=agg(sx.filter(x=>x.dc===d)),h=dms.filter(x=>x.dc===d).reduce((s,x)=>s+x.phut,0)/60;return{d,...g,h,av:1-h/(S.days*3*PLAN/60)}});
+  $('#dc').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Dây chuyền</th><th>Nguyên liệu (tấn)</th><th>Thành phẩm (tấn)</th><th>Thu hồi %</th><th>kWh/tấn</th>${cf.nuoc?'<th>m³/tấn</th>':''}<th>Dừng (giờ)</th><th>Khả dụng %</th></tr></thead><tbody>`+
+    ds.map(r=>`<tr><td>${esc(r.d)}</td><td>${fmt(r.nl,0)}</td><td>${fmt(r.tp,0)}</td><td class="${r.n&&r.thu*100<cf.dmThu*100-1?'bad':''}">${r.n?fmt(r.thu*100,1):'—'}</td><td class="${r.kwh>cf.dmDien*1.1?'bad':''}">${r.n?fmt(r.kwh,0):'—'}</td>${cf.nuoc?`<td class="${r.m3>cf.dmNuoc*1.1?'bad':''}">${r.n?fmt(r.m3,1):'—'}</td>`:''}<td>${fmt(r.h,1)}</td><td class="${r.av<.92?'bad':''}">${fmt(r.av*100,1)}</td></tr>`).join('')+'</tbody></table></div>';
+
+  const P=[...group(dms,'nn')].map(([k,rs])=>({k,m:rs.reduce((s,x)=>s+x.phut,0),n:rs.length})).sort((p,q)=>q.m-p.m),tot=P.reduce((s,p)=>s+p.m,0);
+  let cum=0;
+  $('#dm-title').textContent=P.length?`${P[0].k} gây ${fmt(P[0].m/tot*100,0)}% thời gian dừng máy`:'Dừng máy theo nguyên nhân';
+  $('#pareto').innerHTML=!P.length?'<p class="empty">Không có lần dừng máy nào trong kỳ.</p>':P.map((p,i)=>{cum+=p.m;return`<div class="row"><div class="top"><b>${esc(p.k)}</b><span>${fmt(p.m/60,1)} giờ · ${p.n} lần · lũy kế ${fmt(cum/tot*100,0)}%</span></div><div class="bar"><i class="${i===0?'hot':''}" style="width:${(p.m/P[0].m*100).toFixed(1)}%"></i></div></div>`}).join('');
+  const L=[...dms].sort((p,q)=>q.phut-p.phut).slice(0,10);
+  $('#dm-list').innerHTML=!L.length?'<p class="empty">Không có lần dừng máy nào trong kỳ.</p>':`<div class="scroll"><table class="stack"><thead><tr><th>Ngày · Ca</th><th>Dây chuyền</th><th>Nguyên nhân</th><th>Thời gian (phút)</th><th>Mô tả</th></tr></thead><tbody>`+
+    L.map(x=>`<tr><td>${esc(dm(x.ngay))} · Ca ${esc(x.ca)}</td><td>${esc(x.dc)}</td><td>${esc(x.nn)}</td><td class="${x.phut>=60?'bad':''}">${fmt(x.phut)}</td><td style="white-space:normal;text-align:left">${x.mt?esc(x.mt):'<span class="mut" style="color:var(--mut)">Chưa có biên bản</span>'}</td></tr>`).join('')+'</tbody></table></div>';
+
+  const ok=qcs.filter(x=>cf.qc.every(q=>pass(q,x.v[q.k])));
+  $('#qc-title').textContent=qcs.length?`${fmt(ok.length)}/${fmt(qcs.length)} lô đạt chuẩn (${fmt(ok.length/qcs.length*100,1)}%)`:'Chất lượng thành phẩm';
+  $('#qc-sum').innerHTML=!qcs.length?'<p class="empty">Chưa có kết quả kiểm tra trong kỳ.</p>':`<table><thead><tr><th>Chỉ tiêu</th><th>Chuẩn</th><th>Bình quân</th><th>Lô không đạt</th></tr></thead><tbody>`+
+    cf.qc.map(q=>{const av=qcs.reduce((s,x)=>s+x.v[q.k],0)/qcs.length,nf=qcs.filter(x=>!pass(q,x.v[q.k])).length;return`<tr><td>${esc(q.lb)}</td><td>${chuan(q)}</td><td class="${pass(q,av)?'':'bad'}">${fmt(av,q.dec)}</td><td class="${nf?'bad':''}">${fmt(nf)}</td></tr>`}).join('')+'</tbody></table>';
+  const F=qcs.filter(x=>!ok.includes(x)).sort((p,q)=>q.ngay.localeCompare(p.ngay)).slice(0,8);
+  $('#qc-fail').innerHTML=!F.length?'<p class="empty">Không có lô nào không đạt.</p>':`<table class="stack"><thead><tr><th>Lô</th><th>Chỉ tiêu không đạt</th></tr></thead><tbody>`+
+    F.map(x=>`<tr><td>${esc(x.lo)}<small>${esc(dm(x.ngay))} · ${esc(x.dc)}</small></td><td class="bad" style="white-space:normal">${cf.qc.filter(q=>!pass(q,x.v[q.k])).map(q=>esc(q.lb.replace(/ \(.*\)| %/,''))+' '+fmt(x.v[q.k],q.dec)).join('; ')}</td></tr>`).join('')+'</tbody></table>';
+  renderMine();
+}
+
+const svg=$('#svg'),tip=$('#tip'),fig=$('#chart');
+function ticks(lo,hi,c){const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/c))),e=(hi-lo)/c/st,s=st*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1),o=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const n=SER.length,cf=CUR();
+  if(!n||!SER.some(d=>d.n)){GEO=null;svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#c9b8aa" font-size="15">Không có dữ liệu trong kỳ</text>`;return}
+  const sm=W<520,L=sm?46:60,R=10,T=10,B=26,gap=26,Hp=Math.round((H-T-B-gap)*.58),Hv=H-T-B-gap-Hp;
+  const bw=(W-L-R)/n,x=i=>L+bw*i+bw/2;
+  const ps=SER.filter(d=>d.n).map(d=>d.thu*100).concat([cf.dmThu*100]);
+  let lo=Math.min(...ps),hi=Math.max(...ps);const pad=(hi-lo)*.15||.5;lo-=pad;hi+=pad;
+  const yp=v=>T+Hp-(v-lo)/(hi-lo)*Hp,vmax=Math.max(...SER.map(d=>d.tp))||1,vTop=T+Hp+gap,yv=v=>vTop+Hv-v/vmax*Hv;
+  let g='';
+  for(const v of ticks(lo,hi,sm?3:4))g+=`<line x1="${L}" x2="${W-R}" y1="${yp(v)}" y2="${yp(v)}" stroke="rgba(255,255,255,.12)"/><text x="${L-8}" y="${yp(v)+4}" text-anchor="end" font-size="12" fill="#c9b8aa">${fmt(v,hi-lo<3?1:0)}%</text>`;
+  g+=`<text x="${L-8}" y="${vTop+10}" text-anchor="end" font-size="12" fill="#c9b8aa">${fmt(vmax,0)} t</text>`;
+  SER.forEach((d,i)=>{if(d.tp)g+=`<rect x="${(x(i)-bw*.36).toFixed(1)}" y="${yv(d.tp).toFixed(1)}" width="${Math.max(1,bw*.72).toFixed(1)}" height="${(vTop+Hv-yv(d.tp)).toFixed(1)}" rx="2" fill="rgba(155,179,119,.55)"/>`});
+  g+=`<line x1="${L}" x2="${W-R}" y1="${vTop+Hv}" y2="${vTop+Hv}" stroke="rgba(255,255,255,.3)"/>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${yp(cf.dmThu*100)}" y2="${yp(cf.dmThu*100)}" stroke="#9bb377" stroke-width="2" stroke-dasharray="6 4"/>`;
+  let p='',on=false;SER.forEach((d,i)=>{if(!d.n){on=false;return}p+=(on?'L':'M')+x(i).toFixed(1)+','+yp(d.thu*100).toFixed(1);on=true});
+  g+=`<path d="${p}" fill="none" stroke="#f4ede6" stroke-width="2.5" stroke-linejoin="round"/>`;
+  SER.forEach((d,i)=>{if(d.n&&d.thu<cf.dmThu-.005)g+=`<circle cx="${x(i).toFixed(1)}" cy="${yp(d.thu*100).toFixed(1)}" r="3.5" fill="#ff8a8f"/>`});
+  const every=Math.ceil(n/(sm?4:8));
+  SER.forEach((d,i)=>{if((n-1-i)%every===0)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="#c9b8aa">${dm(d.ngay)}</text>`});
+  g+=`<line id="hov" x1="0" x2="0" y1="${T}" y2="${vTop+Hv}" stroke="rgba(255,255,255,.55)" visibility="hidden"/>`;
+  svg.innerHTML=g;GEO={L,bw};
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const hideTip=()=>{tip.style.display='none';const h=svg.querySelector('#hov');if(h)h.setAttribute('visibility','hidden')};
+fig.addEventListener('pointermove',e=>{
+  if(!GEO)return;const rc=svg.getBoundingClientRect(),px=e.clientX-rc.left,i=Math.floor((px-GEO.L)/GEO.bw),d=SER[i];
+  if(!d||px<GEO.L)return hideTip();
+  const cx=GEO.L+GEO.bw*i+GEO.bw/2,h=svg.querySelector('#hov');
+  h.setAttribute('x1',cx);h.setAttribute('x2',cx);h.setAttribute('visibility','visible');
+  tip.innerHTML=`<b>${dm(d.ngay)}</b><br>Thành phẩm: ${fmt(d.tp,1)} tấn`+(d.n?`<br>Thu hồi: ${fmt(d.thu*100,2)}%<br>Điện: ${fmt(d.kwh,0)} kWh/tấn`:'')+`<br>Dừng máy: ${fmt(d.dm)} phút`;
+  tip.style.display='block';const tw=tip.offsetWidth;let l=cx+12;if(l+tw>rc.width)l=cx-tw-12;
+  tip.style.left=Math.max(0,l)+'px';tip.style.top='6px';
+});
+fig.addEventListener('pointerleave',hideTip);
+
+/* Biểu mẫu */
+const num=id=>{const v=$(id).value.trim();return v===''?null:Number(v)};
+let warned=false;
+function resetForms(){
+  const d=END||'2026-12-01';
+  for(const id of ['#sx-ngay','#dm-ngay','#qc-ngay'])$(id).value=d;
+  for(const id of ['#sx-nl','#sx-tp','#sx-dien','#sx-nuoc','#sx-cong','#sx-gc','#dm-phut','#dm-mt'])$(id).value='';
+  for(const i of document.querySelectorAll('#qc-fields input'))i.value='';
+  $('#qc-lo').value='L'+d.slice(2,4)+d.slice(5,7)+d.slice(8)+'-'+String(MINE.qc.length+51);
+  warned=false;$('#sx-btn').textContent='Lưu báo cáo ca';liveSx();liveQc();
+}
+function liveSx(){
+  const cf=CUR(),nl=num('#sx-nl'),tp=num('#sx-tp'),dien=num('#sx-dien'),el=$('#sx-live');
+  if(!(nl>0&&tp>0)){el.textContent='Nhập nguyên liệu và thành phẩm để xem tỷ lệ thu hồi.';return}
+  const thu=tp/nl*100,d=thu-cf.dmThu*100;
+  el.innerHTML=`Tỷ lệ thu hồi ca này: <b class="${d<-1?'bad':'good'}">${fmt(thu,2)}%</b> (định mức ${fmt(cf.dmThu*100,1)}%)`+(dien>0?` · Điện: <b class="${dien/tp>cf.dmDien*1.1?'bad':'good'}">${fmt(dien/tp,0)} kWh/tấn</b>`:'');
+  warned=false;$('#sx-btn').textContent='Lưu báo cáo ca';
+}
+function liveQc(){
+  const cf=CUR(),el=$('#qc-live'),vals=cf.qc.map(q=>[q,num('#qc-'+q.k)]);
+  if(vals.some(([,v])=>v==null)){el.textContent='Nhập đủ chỉ tiêu để xem kết quả.';return}
+  const bad=vals.filter(([q,v])=>!pass(q,v));
+  el.innerHTML=bad.length?`Kết quả: <b class="bad">Không đạt</b> — ${bad.map(([q,v])=>esc(q.lb)+' '+fmt(v,q.dec)+' (chuẩn '+chuan(q)+')').join('; ')}`:'Kết quả: <b class="good">Đạt</b> — mọi chỉ tiêu trong chuẩn.';
+}
+$('#form-sx').addEventListener('input',liveSx);$('#form-qc').addEventListener('input',liveQc);
+const say=(id,t,w)=>{const m=$(id);m.textContent=t;m.className='msg'+(w?' warn':'')};
+$('#form-sx').addEventListener('submit',e=>{
+  e.preventDefault();const cf=CUR(),ngay=$('#sx-ngay').value,nl=num('#sx-nl'),tp=num('#sx-tp'),dien=num('#sx-dien');
+  if(!ngay||!(nl>0)||!(tp>0)||dien==null||dien<0)return say('#sx-msg','Cần nhập ngày, nguyên liệu, thành phẩm và điện tiêu thụ.',1);
+  if(tp>nl)return say('#sx-msg','Thành phẩm không thể lớn hơn nguyên liệu đưa vào. Kiểm tra lại đơn vị tấn.',1);
+  const thu=tp/nl;
+  if(!warned&&Math.abs(thu-cf.dmThu)>.1*Math.max(cf.dmThu,.3)){warned=true;$('#sx-btn').textContent='Vẫn lưu';return say('#sx-msg',`Tỷ lệ thu hồi ${fmt(thu*100,1)}% lệch xa định mức ${fmt(cf.dmThu*100,1)}%. Kiểm tra lại số cân; nếu đúng, bấm “Vẫn lưu”.`,1)}
+  MINE.sx.push({ngay,ca:+$('#sx-ca').value,dc:$('#sx-dc').value,nl,tp,dien,nuoc:cf.nuoc?num('#sx-nuoc'):null,cong:num('#sx-cong'),gc:$('#sx-gc').value.trim(),mine:Date.now()});
+  saveMine();resetForms();render();say('#sx-msg','Đã lưu báo cáo ca. Dashboard đã cập nhật.');
+});
+$('#form-dm').addEventListener('submit',e=>{
+  e.preventDefault();const ngay=$('#dm-ngay').value,phut=num('#dm-phut');
+  if(!ngay||!(phut>0)||phut>PLAN)return say('#dm-msg','Cần nhập ngày và thời gian dừng từ 1 đến 480 phút.',1);
+  MINE.dm.push({ngay,ca:+$('#dm-ca').value,dc:$('#dm-dc').value,phut,nn:$('#dm-nn').value,mt:$('#dm-mt').value.trim(),mine:Date.now()});
+  saveMine();resetForms();render();say('#dm-msg','Đã lưu phiếu dừng máy. Dashboard đã cập nhật.');
+});
+$('#form-qc').addEventListener('submit',e=>{
+  e.preventDefault();const cf=CUR(),ngay=$('#qc-ngay').value,lo=$('#qc-lo').value.trim(),v={};
+  for(const q of cf.qc){const x=num('#qc-'+q.k);if(x==null||Number.isNaN(x))return say('#qc-msg','Cần nhập đủ các chỉ tiêu.',1);v[q.k]=x}
+  if(!ngay||!lo)return say('#qc-msg','Cần nhập ngày và mã lô.',1);
+  if(ALL('qc').some(x=>x.lo===lo))return say('#qc-msg','Mã lô này đã có. Kiểm tra lại mã lô.',1);
+  MINE.qc.push({ngay,dc:$('#qc-dc').value,lo,v,mine:Date.now()});
+  saveMine();resetForms();render();say('#qc-msg','Đã lưu kết quả lô. Dashboard đã cập nhật.');
+});
+function renderMine(){
+  const cf=CUR(),rows=[...MINE.sx.map(x=>({t:'sx',x,s:`Báo cáo ca ${x.ca} · ${x.dc}`,d:`${fmt(x.nl,2)} t NL → ${fmt(x.tp,2)} t TP (${fmt(x.tp/x.nl*100,1)}%)`})),
+    ...MINE.dm.map(x=>({t:'dm',x,s:`Dừng máy ca ${x.ca} · ${x.dc}`,d:`${fmt(x.phut)} phút · ${x.nn}`})),
+    ...MINE.qc.map(x=>({t:'qc',x,s:`Lô ${x.lo} · ${x.dc}`,d:cf.qc.every(q=>pass(q,x.v[q.k]))?'Đạt':'Không đạt'}))].sort((a,b)=>b.x.mine-a.x.mine);
+  $('#mine').innerHTML=!rows.length?'<p class="empty">Chưa có phiếu nào. Thử nhập một báo cáo ca rồi chuyển sang Dashboard để xem số liệu thay đổi.</p>':
+    `<div class="scroll"><table class="stack"><thead><tr><th>Phiếu</th><th>Ngày</th><th>Nội dung</th><th></th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.s)}</td><td>${esc(dm(r.x.ngay))}</td><td style="white-space:normal">${esc(r.d)}</td><td><button type="button" class="del" data-t="${r.t}" data-id="${r.x.mine}">Xóa</button></td></tr>`).join('')+'</tbody></table></div>';
+}
+$('#mine').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;MINE[b.dataset.t]=MINE[b.dataset.t].filter(x=>String(x.mine)!==b.dataset.id);saveMine();render()});
+
+$('#ftabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const t of document.querySelectorAll('#ftabs button'))t.setAttribute('aria-selected',t===b);for(const k of ['sx','dm','qc'])$('#form-'+k).hidden=k!==b.dataset.t});
+$('#f-nganh').innerHTML=KEYS.map(k=>`<button type="button" data-v="${k}">${esc(CF[k].ten)}</button>`).join('');
+$('#f-nganh').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!==S.c)setNganh(b.dataset.v,true)});
+$('#f-ngay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.days=+b.dataset.v;render()});
+$('#f-view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;render();if(S.view==='form')$('#bieu-mau').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('#f-dc').addEventListener('change',e=>{S.dc=e.target.value;render()});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(CF[k]&&k!==S.c)setNganh(k)});
+
+const h0=location.hash.slice(1);
+setNganh(CF[h0]?h0:'ca-phe');
+}
+</script>
+</body>
+</html>
